@@ -1,1 +1,4 @@
-{"rewrites":[{"source":"/icon.jpg","destination":"/api/icon"}]}
+{
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/icon.jpg", "destination": "/api/icon" }]
+}

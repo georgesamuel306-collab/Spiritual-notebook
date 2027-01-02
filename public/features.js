@@ -15,7 +15,7 @@
 
   const PRESETS = [[14, 'كل أسبوعين'], [30, 'كل شهر'], [45, 'كل شهر ونص']];
   const isSup = () => S.role === 'supervisor';
-  const amins = () => (D && D.me && D.me.amin_of) || [];
+  const amins = () => D && D.me ? [...new Set([...(D.me.amin_of || []), ...(D.me.assist_of || [])])] : [];
 
   // تنفيذ RPC وتحديث البيانات
   async function run(fn, args, ok) {
@@ -28,6 +28,29 @@
       toast(e && e.message && e.message.length < 90 ? e.message : 'حصلت مشكلة، حاول تاني');
     }
   }
+
+  // ---------- قائمة الأدمن للخلوات ----------
+  let allR = null, allBusy = false;
+  async function loadAllRetreats() {
+    if (!isSup() || allBusy || allR) return;
+    allBusy = true;
+    try { allR = (await rpc('nb_retreats_all', { tok: S.tok })) || []; }
+    catch (e) { allR = []; }
+    allBusy = false;
+    render();
+  }
+  window.ftToggle = (id, active) => {
+    const r = allR.find(x => x.id === id);
+    run('nb_retreat_save', { tok: S.tok, p_id: id, p_name: r.name, p_order: r.sort_order, p_active: active }, active ? '✓ الخلوة ظاهرة' : '✓ الخلوة اتخفت');
+    allR = null;
+  };
+  window.ftRename = id => {
+    const r = allR.find(x => x.id === id);
+    const n = prompt('الاسم الجديد', r.name);
+    if (!n || !n.trim() || n.trim() === r.name) return;
+    run('nb_retreat_save', { tok: S.tok, p_id: id, p_name: n.trim(), p_order: r.sort_order, p_active: r.is_active }, '✓ اتعدّل الاسم');
+    allR = null;
+  };
 
   // ---------- تفاصيل اليوم: الخلوة والبنود ----------
   function dayCard() {
@@ -48,6 +71,8 @@
             <option value="">— من غير خلوة —</option>${opts}
           </select>
         </label>
+        <label style='display:flex;align-items:center;gap:10px'><input type=checkbox id=ftV style='width:22px;height:22px' ${e.visitation ? 'checked' : ''}> الافتقاد</label>
+        <label>تدريب:<input id=ftTr value="${esc(e.training || '')}" placeholder="اكتب التدريب"></label>
         ${myLabel ? `<label>${esc(myLabel)}<input id=ftC value="${esc(e.custom_value || '')}"></label>` : ''}
         ${svcLabel ? `<label>${esc(svcLabel)}<input id=ftS value="${esc(e.service_custom_value || '')}"></label>` : ''}
         <button class=btn onclick="ftSaveDay()">حفظ تفاصيل اليوم</button>
@@ -59,6 +84,10 @@
     const c = document.getElementById('ftC');
     const s = document.getElementById('ftS');
     const d = { retreat_id: r ? (r.value || null) : null };
+    const v = document.getElementById('ftV');
+    const tr = document.getElementById('ftTr');
+    if (v) d.visitation = v.checked;
+    if (tr) d.training = tr.value.trim();
     if (c) d.custom_value = c.value.trim();
     if (s) d.service_custom_value = s.value.trim();
     run('nb_save', { tok: S.tok, p_day: sel, d }, '✓ اتحفظ اليوم');
@@ -80,10 +109,15 @@
       </label>`).join('');
 
     const admin = isSup() ? `
-      <h3 class=sm>⚙️ إضافة خلوة (أدمن)</h3>
-      <label>اسم الخلوة<input id=rtN placeholder="مثال: خلوة الصلاة"></label>
-      <button class=btn onclick="ftRetreat()">إضافة الخلوة</button>
-      <p class=hint>الخلوات المتاحة حالياً: ${(D.retreats || []).map(r => esc(r.name)).join('، ') || 'لسه ماضافتش'}</p>` : '';
+      <h3 class=sm>⚙️ إدارة الخلوات (أدمن)</h3>
+      ${(allR || []).map(r => `
+        <div class=fr>
+          <div class=fi><b>${esc(r.name)}</b><small>${r.is_active ? 'ظاهرة للخدام' : 'مخفية'}</small></div>
+          <button class=chip onclick="ftRename('${r.id}')">تعديل</button>
+          <button class="chip ${r.is_active ? 'on' : ''}" onclick="ftToggle('${r.id}', ${!r.is_active})">${r.is_active ? 'إخفاء' : 'إظهار'}</button>
+        </div>`).join('') || '<p class=hint>لسه ماضافتش خلوات</p>'}
+      <label class=sm>إضافة خلوة جديدة<input id=rtN placeholder="اسم الخلوة"></label>
+      <button class=btn onclick="ftRetreat()">إضافة الخلوة</button>` : '';
 
     return `
       <div class="card ft" id="ftm">
@@ -114,6 +148,7 @@
   window.ftRetreat = () => {
     const n = document.getElementById('rtN').value.trim();
     if (!n) return toast('اكتب اسم الخلوة');
+    allR = null;
     run('nb_retreat_save', { tok: S.tok, p_id: null, p_name: n, p_order: 0, p_active: true }, '✓ اتضافت الخلوة');
   };
 
@@ -129,7 +164,21 @@
       if (html) main.insertAdjacentHTML('beforeend', html);
     } else if (S.tab === 'me') {
       main.insertAdjacentHTML('beforeend', meCard());
+      if (isSup() && !allR) loadAllRetreats();
     }
   };
   if (D) render();
+
+  // قايمة الخدمات في شاشة التسجيل بتيجي من قاعدة البيانات (اللي الأدمن والآباء بيضيفوها)
+  (async () => {
+    try {
+      const c = await rpc('nb_settings_get', {});
+      const list = c && c.services && c.services.list;
+      if (Array.isArray(list) && list.length) {
+        const changed = JSON.stringify(list) !== JSON.stringify(SV);
+        SV = list.slice();
+        if (changed && !D) render();
+      }
+    } catch (e) {}
+  })();
 })();

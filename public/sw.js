@@ -1,6 +1,6 @@
 // نسخة من ملفات التطبيق على الموبايل عشان يفتح من غير نت
-const CACHE = 'nb-v26';
-const FILES = ['/', '/splash.js', '/splash-art.webp', '/offline.js', '/settings.js', '/nav.js', '/push.js', '/reset.js', '/verse.js', '/mail.js', '/export.js', '/supview.js', '/account.js', '/fol.js', '/amin.js', '/swipe.js', '/responsive.css', '/manifest.json', '/logo.png', '/pope.jpg', '/bishop.jpg', '/icon-192.png', '/apple-touch-icon.png'];
+const CACHE = 'nb-v26-v2';
+const FILES = ['/', '/splash.js', '/splash-art.webp', '/offline.js', '/settings.js', '/nav.js', '/push.js', '/reset.js', '/verse.js', '/mail.js', '/export.js', '/supview.js', '/account.js', '/fol.js', '/amin.js', '/swipe.js', '/responsive.css', '/manifest.json', '/logo.png', '/icon-192.png', '/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x != CACHE).map(x => caches.delete(x)))).then(() => clients.claim())));
 

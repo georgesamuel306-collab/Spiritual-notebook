@@ -249,7 +249,7 @@
     const fathers = (x.services || []).every(v => v == 'آباء');
     const amin = x.active && !fathers ? `<button class=btn onclick=aminEdit()>🔰 ${am.length ? 'تعديل خدمات الأمانة' : 'تعيين أمين خدمة'}</button>` : '';
     const rest = x.me ? '' : (up && !x.active ? '<p class=m>الحساب موقوف. رجّعه الأول عشان تقدر تعينه مشرف أو أمين خدمة.</p>' : `<button class=btn onclick=personRole()>${up ? '⭐ تعيين مشرف' : 'شيل الإشراف'}</button>`) + (up ? '<div class=acts><button class=sdel onclick=personDel()>🗑 مسح الحساب نهائيًا</button></div>' : '<p class=m>عشان تمسح الحساب ده، شيل الإشراف الأول.</p>');
-    s.innerHTML = `<div class=asb><div class=agr></div><h3>${esc(x.name)}</h3>${am.length ? `<p class=m style=text-align:center>🔰 أمين خدمة: ${esc(am.join('، '))}</p>` : ''}<div class=er id=aer></div>${amin}${am.length ? '<div class=acts><button class=stp onclick=aminDel()>شيل صفة أمين الخدمة</button></div>' : ''}${rest}</div>`;
+    s.innerHTML = `<div class=asb><div class=agr></div><h3>${esc(x.name)}</h3>${am.length ? `<p class=m style=text-align:center>🔰 أمين خدمة: ${esc(am.join('، '))}</p>` : ''}${(x.assist || []).length ? `<p class=m style=text-align:center>🤝 أمين مساعد: ${esc(x.assist.join('، '))}</p>` : ''}<div class=er id=aer></div>${amin}${am.length ? '<div class=acts><button class=stp onclick=aminDel()>شيل صفة أمين الخدمة</button></div>' : ''}${amin ? `<button class=btn onclick=assistEdit()>🤝 ${(x.assist || []).length ? 'تعديل الأمين المساعد' : 'تعيين أمين مساعد (اختياري)'}</button>` : ''}${(x.assist || []).length ? '<div class=acts><button class=stp onclick=assistDel()>شيل صفة الأمين المساعد</button></div>' : ''}${rest}</div>`;
     document.body.appendChild(s);
   };
   async function personDo(f, a, done) {
@@ -280,6 +280,18 @@
   window.aminDel = function () {
     if (!confirm('شيل صفة أمين الخدمة من ' + pi.name + '؟')) return;
     personDo('nb_set_amin', { p_services: [] }, '✓ تم شيل الصفة');
+  };
+  window.assistEdit = function () {
+    const as = pi.assist || [];
+    sheet('أمين مساعد · ' + esc(pi.name), `<p class=m>الأمين المساعد ليه نفس مهام أمين الخدمة. اختياري.</p><div class=pills>${svList().map(v => `<button type=button class='pill ${as.includes(v) ? 'on' : ''}' data-v='${esc(v)}' onclick="this.classList.toggle('on')">${esc(v)}</button>`).join('')}</div>`, 'assistSave');
+  };
+  window.assistSave = function () {
+    const v = [...document.querySelectorAll('#as .pill.on')].map(x => x.dataset.v);
+    personDo('nb_set_assist', { p_services: v }, '✓ تم تعيين الأمين المساعد');
+  };
+  window.assistDel = function () {
+    if (!confirm('شيل صفة الأمين المساعد من ' + pi.name + '؟')) return;
+    personDo('nb_set_assist', { p_services: [] }, '✓ تم شيل الصفة');
   };
   window.personRole = function () {
     const up = pi.role != 'supervisor';

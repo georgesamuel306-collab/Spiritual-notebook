@@ -66,8 +66,9 @@
     const svcLabel = Object.values((D.me && D.me.service_custom) || {}).find(Boolean);
     const myLabel = D.me && D.me.custom_label;
     return `
-      <div class="card ft" id="ftd">
+      <div class="ft-box" id="ftd">
         <div class=ft-head><h3>🕊️ خلوة اليوم</h3><span class=hint>اختياري · اضغط تاني علشان تلغيها</span></div>
+        <p class=ft-sel id=ftSel>${cur ? esc((D.retreats || []).find(r => r.id === cur)?.name || '') : 'ما اخترتش خلوة لليوم ده'}</p>
         <div class=rt-grid id=ftRG>${cells || '<p class=hint>لسه مفيش خلوات، الأدمن هيضيفها</p>'}</div>
         <input type=hidden id=ftR value="${esc(cur)}">
         <div class=ft-row>
@@ -87,6 +88,8 @@
     const h = document.getElementById('ftR');
     h.value = h.value === b.dataset.rid ? '' : b.dataset.rid;
     document.querySelectorAll('#ftRG .rt').forEach(x => x.classList.toggle('on', x.dataset.rid === h.value));
+    const sel2 = document.getElementById('ftSel');
+    if (sel2) sel2.textContent = h.value ? b.querySelector('.rt-name').textContent : 'ما اخترتش خلوة لليوم ده';
   });
 
   window.ftSaveDay = () => {
@@ -133,7 +136,7 @@
       <button class=btn onclick="ftBulk()">إضافة الخلوات</button>` : '';
 
     return `
-      <div class="card ft" id="ftm">
+      <div class="ft-box" id="ftm">
         <h3>🔔 تذكير الاعتراف</h3>
         <p class=hint>كل كام يوم تحب تفتكر الاعتراف؟ آخر اعتراف: ${esc(D.me.last_confession || 'مسجلتش')}</p>
         <div class=seg>${chips}</div>

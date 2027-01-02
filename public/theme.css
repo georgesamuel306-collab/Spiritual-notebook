@@ -100,3 +100,85 @@ html[data-th=dark] .credits b{color:var(--ink)}
 
 /* إخفاء إعدادات التطبيق عن غير الأدمن */
 body.nb-nonadmin [onclick*="settingsHome"]{display:none!important}
+
+/* =====================================================================
+   تنظيف الشكل (جولة 2): أقل زحمة، ترتيب ثابت، ألوان هادية
+   ===================================================================== */
+
+/* الهيدر: صف واحد، أزرار صغيرة جنب بعض، ارتفاع معقول */
+header{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+  gap:12px!important;padding:14px 18px 18px!important;border-radius:0 0 24px 24px!important;
+  background:linear-gradient(120deg,#0d2d55 0%,#1c4f8c 60%,#2a6fb8 100%)!important;
+  box-shadow:0 8px 24px rgba(13,45,85,.18);
+}
+header>div{flex:1;min-width:0}
+header h1{font-size:16px!important;line-height:1.45!important;margin:0!important;font-weight:800}
+header .hm{font-size:12.5px!important;opacity:.85;margin-top:3px}
+header .spb .lg{width:52px!important;height:52px!important;margin:0!important;border-radius:50%;box-shadow:0 0 0 3px rgba(201,162,75,.35)}
+header .spb .spp{display:none!important}
+header .bl,header .th{
+  position:static!important;flex:none;width:38px!important;height:38px!important;
+  border-radius:50%!important;border:0!important;background:rgba(255,255,255,.14)!important;
+  color:#fff!important;font-size:16px!important;display:inline-grid;place-items:center;cursor:pointer;
+}
+header .bl:hover,header .th:hover{background:rgba(255,255,255,.24)!important}
+html[data-th=dark] header{background:linear-gradient(120deg,#06111f 0%,#0f2a4d 60%,#1b4a80 100%)!important}
+
+/* الكروت الفرعية (تفاصيل اليوم / التذكير) ما تتحطش في عمود الشيت */
+main>.ft,main>.card.ft{
+  grid-column:1/-1!important;grid-row:auto!important;
+  margin:16px 0!important;
+}
+main>.card.ft h3{font-size:15px;margin-bottom:8px}
+main>.card.ft .btn{margin-top:10px}
+
+/* تفاصيل اليوم: صف واحد مرتب */
+#ftd{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;align-items:end}
+#ftd h3{grid-column:1/-1;margin:0}
+#ftd .btn{grid-column:1/-1}
+#ftd label{margin:0}
+
+/* البنود والخلوات: قوايم نظيفة */
+.ft .fr{padding:12px 4px;border-bottom:1px solid var(--line)}
+.ft .fr b{font-size:14.5px}
+.ft .chip{padding:8px 14px;border-radius:999px}
+
+/* شريط التنقل: من غير الخلفية الصفرا اللي بتعمل بقعة */
+nav button.on span{background:none!important}
+nav button span{display:block;font-size:18px;line-height:1.2}
+nav{border-radius:22px 22px 0 0;max-width:620px;margin:0 auto;left:0;right:0}
+
+/* الخلفية والمسافات */
+body{background:#f4f7fb;padding-bottom:96px}
+html[data-th=dark] body{background:#0b1523}
+main{padding-top:6px}
+.card{border-color:transparent;box-shadow:0 2px 12px rgba(15,52,96,.06)}
+html[data-th=dark] .card{border-color:var(--line)}
+h3{font-size:15.5px}
+
+/* =====================================================================
+   الخلوات: شبكة كروت مرقمة بدل القايمة المنسدلة
+   ===================================================================== */
+#ftd{display:block!important}
+.ft-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ft-head h3{margin:0}
+.ft-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:8px 0}
+.ft-check{display:flex!important;align-items:center;gap:8px;margin:0!important;padding-bottom:12px}
+.ft-grow{flex:1;min-width:180px}
+.rt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:340px;overflow-y:auto;padding:4px 2px 6px;margin-bottom:6px}
+.rt{
+  display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer;
+  padding:10px 12px;border:1.5px solid var(--line);border-radius:16px;
+  background:var(--soft);color:var(--ink);font:inherit;font-size:13px;font-weight:700;line-height:1.5;
+  transition:border-color .15s,background .15s,transform .1s;
+}
+.rt:hover{border-color:var(--b2)}
+.rt:active{transform:scale(.98)}
+.rt-no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--gold),#e9c97a);color:#1a2434;font-size:12.5px;font-weight:800}
+.rt-name{flex:1;min-width:0}
+.rt-tick{font-style:normal;font-size:11.5px;color:var(--okc);white-space:nowrap}
+.rt.on{border-color:var(--b);background:var(--chip);box-shadow:0 0 0 3px rgba(58,134,209,.18)}
+.rt.on .rt-no{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff}
+.rt.done{opacity:.55;cursor:default}

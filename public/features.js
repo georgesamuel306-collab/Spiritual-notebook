@@ -56,28 +56,38 @@
   function dayCard() {
     if (!D || !sel) return '';
     const e = D.E[sel] || {};
-    const taken = (D.taken || []).filter(t => t.day !== sel).map(t => t.retreat_id);
-    const opts = (D.retreats || []).map(r => {
-      const dis = taken.includes(r.id);
-      return `<option value="${esc(r.id)}" ${e.retreat_id === r.id ? 'selected' : ''} ${dis ? 'disabled' : ''}>${esc(r.name)}${dis ? ' (اتسجلت قبل كده)' : ''}</option>`;
+    const elsewhere = new Set((D.taken || []).filter(t => t.day !== sel).map(t => t.retreat_id));
+    const cur = e.retreat_id || '';
+    const cells = (D.retreats || []).map((r, i) => {
+      const dis = elsewhere.has(r.id);
+      return `<button type=button class="rt${cur === r.id ? ' on' : ''}${dis ? ' done' : ''}" data-rid="${esc(r.id)}" ${dis ? 'disabled' : ''}>
+        <span class=rt-no>${i + 1}</span><span class=rt-name>${esc(r.name)}</span>${dis ? '<em class=rt-tick>✓ اتأخذت</em>' : ''}</button>`;
     }).join('');
     const svcLabel = Object.values((D.me && D.me.service_custom) || {}).find(Boolean);
     const myLabel = D.me && D.me.custom_label;
     return `
       <div class="card ft" id="ftd">
-        <h3>🕊️ تفاصيل اليوم</h3>
-        <label>الخلوة الروحية${(D.retreats || []).length ? '' : ' <span class=hint>(مفيش خلوات مسجلة بعد)</span>'}
-          <select id=ftR style="width:100%;padding:11px;border:2px solid var(--line);border-radius:14px;font:inherit;background:var(--card);color:var(--ink);margin-top:4px">
-            <option value="">— من غير خلوة —</option>${opts}
-          </select>
-        </label>
-        <label style='display:flex;align-items:center;gap:10px'><input type=checkbox id=ftV style='width:22px;height:22px' ${e.visitation ? 'checked' : ''}> الافتقاد</label>
-        <label>تدريب:<input id=ftTr value="${esc(e.training || '')}" placeholder="اكتب التدريب"></label>
+        <div class=ft-head><h3>🕊️ خلوة اليوم</h3><span class=hint>اختياري · اضغط تاني علشان تلغيها</span></div>
+        <div class=rt-grid id=ftRG>${cells || '<p class=hint>لسه مفيش خلوات، الأدمن هيضيفها</p>'}</div>
+        <input type=hidden id=ftR value="${esc(cur)}">
+        <div class=ft-row>
+          <label class=ft-check><input type=checkbox id=ftV ${e.visitation ? 'checked' : ''}> الافتقاد</label>
+          <label class=ft-grow>تدريب:<input id=ftTr value="${esc(e.training || '')}" placeholder="اكتب التدريب"></label>
+        </div>
         ${myLabel ? `<label>${esc(myLabel)}<input id=ftC value="${esc(e.custom_value || '')}"></label>` : ''}
         ${svcLabel ? `<label>${esc(svcLabel)}<input id=ftS value="${esc(e.service_custom_value || '')}"></label>` : ''}
         <button class=btn onclick="ftSaveDay()">حفظ تفاصيل اليوم</button>
       </div>`;
   }
+
+  // اختيار الخلوة بالضغط على الكارت (تاني ضغطة تلغي)
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#ftRG .rt');
+    if (!b || b.disabled) return;
+    const h = document.getElementById('ftR');
+    h.value = h.value === b.dataset.rid ? '' : b.dataset.rid;
+    document.querySelectorAll('#ftRG .rt').forEach(x => x.classList.toggle('on', x.dataset.rid === h.value));
+  });
 
   window.ftSaveDay = () => {
     const r = document.getElementById('ftR');
@@ -175,7 +185,7 @@
 
   // ---------- نحط الكروت في التابات الصح ----------
   const oldRender = window.render;
-  const creditsHtml = () => `<div class=credits id=credits><span class=ttl>تطوير وبرمجة</span><b>يوسف سامح</b><b>جورج صموئيل سيداروس</b></div>`;
+  const creditsHtml = () => `<div class=credits id=credits><span class=ttl>© حقوق النشر</span><b>يوسف سامح · جورج صموئيل سيداروس</b></div>`;
   window.render = function () {
     oldRender.apply(this, arguments);
     document.body.classList.toggle('nb-nonadmin', !!(D && D.me && !D.me.is_admin));

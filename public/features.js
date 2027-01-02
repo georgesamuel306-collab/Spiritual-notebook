@@ -53,24 +53,24 @@
   };
 
   // ---------- تفاصيل اليوم: الخلوة والبنود ----------
+  // ---------- الخلوات: شريط أرقام + ورقة قراءة ----------
+  let RB = null, rbFail = false;
+  async function rbLoad() {
+    if (RB || rbFail) return RB;
+    try { RB = await (await fetch('/data/retreats.json')).json(); }
+    catch (e) { rbFail = true; }
+    return RB;
+  }
+  const paras = t => esc(t || '').split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => `<p>${x}</p>`).join('');
+
   function dayCard() {
     if (!D || !sel) return '';
     const e = D.E[sel] || {};
-    const elsewhere = new Set((D.taken || []).filter(t => t.day !== sel).map(t => t.retreat_id));
-    const cur = e.retreat_id || '';
-    const cells = (D.retreats || []).map((r, i) => {
-      const dis = elsewhere.has(r.id);
-      return `<button type=button class="rt${cur === r.id ? ' on' : ''}${dis ? ' done' : ''}" data-rid="${esc(r.id)}" ${dis ? 'disabled' : ''}>
-        <span class=rt-no>${i + 1}</span><span class=rt-name>${esc(r.name)}</span>${dis ? '<em class=rt-tick>✓ اتأخذت</em>' : ''}</button>`;
-    }).join('');
     const svcLabel = Object.values((D.me && D.me.service_custom) || {}).find(Boolean);
     const myLabel = D.me && D.me.custom_label;
     return `
       <div class="ft-box" id="ftd">
-        <div class=ft-head><h3>🕊️ خلوة اليوم</h3><span class=hint>اختياري · اضغط تاني علشان تلغيها</span></div>
-        <p class=ft-sel id=ftSel>${cur ? esc((D.retreats || []).find(r => r.id === cur)?.name || '') : 'ما اخترتش خلوة لليوم ده'}</p>
-        <div class=rt-grid id=ftRG>${cells || '<p class=hint>لسه مفيش خلوات، الأدمن هيضيفها</p>'}</div>
-        <input type=hidden id=ftR value="${esc(cur)}">
+        <div class=ft-head><h3>📝 تفاصيل اليوم</h3><span class=hint>الخلوة في تاب 📖</span></div>
         <div class=ft-row>
           <label class=ft-check><input type=checkbox id=ftV ${e.visitation ? 'checked' : ''}> الافتقاد</label>
           <label class=ft-grow>تدريب:<input id=ftTr value="${esc(e.training || '')}" placeholder="اكتب التدريب"></label>
@@ -81,22 +81,63 @@
       </div>`;
   }
 
-  // اختيار الخلوة بالضغط على الكارت (تاني ضغطة تلغي)
+  // تاب الخلوة: اختيار الخلوة لليوم المختار + نصها
+  window.rtHtml = () => {
+    if (!D || !sel) return '<p class=hint style="text-align:center;padding:40px 0">اختار يوم من تاب اليوم الأول</p>';
+    const e = D.E[sel] || {};
+    const elsewhere = new Set((D.taken || []).filter(t => t.day !== sel).map(t => t.retreat_id));
+    const cur = e.retreat_id || '';
+    const discs = (D.retreats || []).map((r, i) => {
+      const dis = elsewhere.has(r.id);
+      return `<button type=button class="rt-disc${cur === r.id ? ' on' : ''}${dis ? ' done' : ''}" data-rid="${esc(r.id)}" title="${esc(r.name)}" ${dis ? 'disabled' : ''}>${i + 1}</button>`;
+    }).join('');
+    return `
+      <div class="ft-box" id="ftd">
+        <div class=ft-head><h3>📖 خلوة ${wf(sel)} ${fmt(sel)}</h3><span class=hint>اضغط رقم الخلوة عشان تشوف نصها</span></div>
+        <div class=rt-strip id=ftRG>${discs || '<p class=hint>لسه مفيش خلوات، الأدمن هيضيفها</p>'}</div>
+        <input type=hidden id=ftR value="${esc(cur)}">
+        <div id=ftRead class=rt-sheet><p class=hint>اختار رقم الخلوة</p></div>
+        <button class=btn onclick="rtSave()">حفظ اختيار الخلوة لليوم ده</button>
+      </div>`;
+  };
+
+  window.rtSave = () => {
+    const h = document.getElementById('ftR');
+    if (!h) return;
+    run('nb_save', { tok: S.tok, p_day: sel, d: { retreat_id: h.value || null } }, '✓ اتحفظت الخلوة');
+  };
+
+  // يرسم الورقة: التعليمات الأول، وبعدها نص الخلوة
+  async function paintRead(rid) {
+    const box = document.getElementById('ftRead');
+    if (!box) return;
+    const r = (D.retreats || []).find(x => x.id === rid);
+    if (!r) { box.innerHTML = '<p class=hint>اختار رقم الخلوة</p>'; return; }
+    box.innerHTML = '<p class=hint>جاري التحميل...</p>';
+    const data = await rbLoad();
+    if (!data) { box.innerHTML = '<p class=hint>مش قادر أحمّل نص الخلوة دلوقتي، جرّب النت</p>'; return; }
+    const body = (data.retreats || {})[r.name] || '';
+    box.innerHTML = `
+      <h4 class=rt-title>${esc(r.name)}</h4>
+      <details class=rt-ins open><summary>تعليمات الخلوة</summary><div class=rt-text>${paras(data.instructions)}</div></details>
+      <div class=rt-text>${body ? paras(body) : '<p class=hint>نص الخلوة دي مش متاح</p>'}</div>`;
+  }
+
   document.addEventListener('click', e => {
-    const b = e.target.closest('#ftRG .rt');
+    const b = e.target.closest('#ftRG .rt-disc');
     if (!b || b.disabled) return;
     const h = document.getElementById('ftR');
-    h.value = h.value === b.dataset.rid ? '' : b.dataset.rid;
-    document.querySelectorAll('#ftRG .rt').forEach(x => x.classList.toggle('on', x.dataset.rid === h.value));
-    const sel2 = document.getElementById('ftSel');
-    if (sel2) sel2.textContent = h.value ? b.querySelector('.rt-name').textContent : 'ما اخترتش خلوة لليوم ده';
+    h.value = b.dataset.rid;
+    document.querySelectorAll('#ftRG .rt-disc').forEach(x => x.classList.toggle('on', x.dataset.rid === h.value));
+    paintRead(b.dataset.rid);
   });
 
   window.ftSaveDay = () => {
     const r = document.getElementById('ftR');
     const c = document.getElementById('ftC');
     const s = document.getElementById('ftS');
-    const d = { retreat_id: r ? (r.value || null) : null };
+    const d = {};
+    if (r) d.retreat_id = r.value || null;
     const v = document.getElementById('ftV');
     const tr = document.getElementById('ftTr');
     if (v) d.visitation = v.checked;
@@ -203,6 +244,10 @@
     if (S.tab === 'day') {
       const html = dayCard();
       if (html) main.insertAdjacentHTML('beforeend', html);
+
+    } else if (S.tab === 'rt') {
+      const curR = D.E[sel] && D.E[sel].retreat_id;
+      if (curR) paintRead(curR);
     } else if (S.tab === 'me') {
       main.insertAdjacentHTML('beforeend', meCard());
       if (isSup() && !allR) loadAllRetreats();

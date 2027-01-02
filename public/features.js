@@ -117,7 +117,10 @@
           <button class="chip ${r.is_active ? 'on' : ''}" onclick="ftToggle('${r.id}', ${!r.is_active})">${r.is_active ? 'إخفاء' : 'إظهار'}</button>
         </div>`).join('') || '<p class=hint>لسه ماضافتش خلوات</p>'}
       <label class=sm>إضافة خلوة جديدة<input id=rtN placeholder="اسم الخلوة"></label>
-      <button class=btn onclick="ftRetreat()">إضافة الخلوة</button>` : '';
+      <button class=btn onclick="ftRetreat()">إضافة الخلوة</button>
+      <label class=sm>إضافة عدة خلوات مرة واحدة <span class=hint>(كل خلوة في سطر)</span></label>
+      <textarea id=rtBulk rows=6 placeholder="خلوة الصلاة&#10;خلوة التأمل&#10;..."></textarea>
+      <button class=btn onclick="ftBulk()">إضافة الخلوات</button>` : '';
 
     return `
       <div class="card ft" id="ftm">
@@ -145,6 +148,24 @@
     const svcs = isSup() ? (D.me.services || []) : amins();
     run('nb_service_custom_set', { tok: S.tok, p_service: svcs[i], p_label: document.getElementById('sc_' + i).value }, '✓ اتحفظ بند الخدمة');
   };
+  window.ftBulk = async () => {
+    const lines = (document.getElementById('rtBulk').value || '').split('\n').map(x => x.trim()).filter(Boolean);
+    if (!lines.length) return toast('اكتب خلوة واحدة على الأقل');
+    let ok = 0;
+    try {
+      const base = (allR || []).length;
+      for (let i = 0; i < lines.length; i++) {
+        await rpc('nb_retreat_save', { tok: S.tok, p_id: null, p_name: lines[i], p_order: base + i, p_active: true });
+        ok++;
+      }
+      toast('✓ اتضافت ' + ok + ' خلوة');
+    } catch (e) {
+      toast(ok ? 'اتضافت ' + ok + ' وحصلت مشكلة في الباقي' : (e.message || 'حصلت مشكلة'));
+    }
+    allR = null;
+    await load();
+    render();
+  };
   window.ftRetreat = () => {
     const n = document.getElementById('rtN').value.trim();
     if (!n) return toast('اكتب اسم الخلوة');
@@ -154,8 +175,15 @@
 
   // ---------- نحط الكروت في التابات الصح ----------
   const oldRender = window.render;
+  const creditsHtml = () => `<div class=credits id=credits><span class=ttl>تطوير وبرمجة</span><b>يوسف سامح</b><b>جورج صموئيل سيداروس</b></div>`;
   window.render = function () {
     oldRender.apply(this, arguments);
+    document.body.classList.toggle('nb-nonadmin', !!(D && D.me && !D.me.is_admin));
+    if (A) {
+      const old = document.getElementById('credits');
+      if (old) old.remove();
+      A.insertAdjacentHTML('beforeend', creditsHtml());
+    }
     if (!D || !S.tok) return;
     const main = A.querySelector('main');
     if (!main) return;
